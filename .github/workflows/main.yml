@@ -1,0 +1,31 @@
+name: Build APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ekstrak ZIP
+        run: unzip -o '*.zip'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - run: gradle :app:assembleDebug
+      - run: cp app/build/outputs/apk/debug/app-debug.apk DramaLock.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DramaLock
+          path: DramaLock.apk
+      - name: Terbitkan di Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v${{ github.run_number }}" DramaLock.apk --title "DramaLock v${{ github.run_number }}" --notes "APK otomatis"
